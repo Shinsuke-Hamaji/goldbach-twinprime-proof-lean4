@@ -1,4 +1,12 @@
-import Mathlib
+import Mathlib.Data.Real.Basic
+import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.Data.Finset.Card
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Positivity
 
 noncomputable section
 
