@@ -8,7 +8,7 @@ require lean4lean from git
   "gh:digama0/lean4lean.git" @ "7842f38"
 
 require mathlib from git
-  "gh:leanprover-community/mathlib4.git" @ "v4.32.0"
+  "gh:leanprover-community/mathlib4.git" @ "v4.36.0"
 
 @[default_target]
 lean_lib «JSP000008» where
