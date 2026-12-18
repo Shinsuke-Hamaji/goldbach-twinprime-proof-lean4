@@ -10,7 +10,7 @@ roots = ["JSP000008"]
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.32.0"
+rev = "v4.36.0"
 
 [[require]]
 name = "lean4lean"
