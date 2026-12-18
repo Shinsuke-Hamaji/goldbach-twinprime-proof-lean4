@@ -5,7 +5,7 @@ package «goldbach-twinprime-proof-lean4» where
   version := v!"0.1.0"
 
 require lean4lean from git
-  "gh:digama0/lean4lean.git" @ "main"
+  "gh:digama0/lean4lean.git" @ "master"
 
 require mathlib from git
   "gh:leanprover-community/mathlib4.git" @ "v4.36.0"
