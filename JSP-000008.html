@@ -2,351 +2,693 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Odd Pair Sync Viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Goldbach Viewer (Lean 4 PairSyncDef)</title>
 <style>
-body { font-family: sans-serif; background: #f5f7fb; margin: 0; padding: 15px; color: #333; font-size: 14px; }
-.container { max-width: 850px; margin: 0 auto; background: white; padding: 20px; border-radius: 12px;
-box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
-h1 { margin-top: 0; color: #111; font-size: 18px; border-bottom: 2px solid #eaeef5; padding-bottom: 10px; }
-.control-panel { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;
-margin-bottom: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.control-item { display: flex; align-items: center; gap: 4px; }
-label { font-size: 12px; font-weight: bold; color: #475569; }
-select, input[type="number"] { padding: 5px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; font-weight: bold; }
-button { background: #0066cc; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; }
-button:hover { background: #0052a3; }
-.count-display { font-size: 13px; font-weight: bold; color: #1e293b; background: #e2e8f0; padding: 5px 10px; border-radius: 6px; }
-.canvas-container { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px; display: flex; justify-content: center; }
-canvas { background: #fff; max-width: 100%; height: auto; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f4f6fa;
+    color: #1e293b;
+    font-size: 12.5px;
+  }
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: #ffffff;
+    border: 1px solid #dbe2ec;
+    border-radius: 8px;
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ctrl-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  label {
+    font-weight: 600;
+    color: #334155;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  input[type="number"], select {
+    padding: 3px 6px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #0f172a;
+    background: #f8fafc;
+  }
+  input[type="checkbox"] {
+    margin: 0;
+    cursor: pointer;
+  }
+  .btn-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  button {
+    padding: 4px 10px;
+    border: none;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #fff;
+    background: #2563eb;
+    white-space: nowrap;
+  }
+  button:hover { background: #1d4ed8; }
+  button.secondary { background: #475569; }
+  button.secondary:hover { background: #334155; }
+  button.muted { background: #64748b; }
+  button.muted:hover { background: #475569; }
+
+  .legend-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px 12px;
+    flex-wrap: wrap;
+    background: #ffffff;
+    border: 1px solid #dbe2ec;
+    border-radius: 8px;
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+  .legend-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .legend-title {
+    font-weight: 700;
+    color: #475569;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .legend-divider {
+    width: 1px;
+    height: 16px;
+    background: #cbd5e1;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    color: #1e293b;
+    white-space: nowrap;
+  }
+  .legend-item.off {
+    opacity: 0.34;
+    text-decoration: line-through;
+  }
+  .line-sample {
+    width: 20px;
+    height: 0;
+    display: inline-block;
+  }
+
+  .main-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid #dbe2ec;
+    border-radius: 8px;
+    padding: 6px 8px 4px 8px;
+    position: relative;
+  }
+  .chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
+    padding: 0 4px 4px 4px;
+    flex-shrink: 0;
+  }
+  .header-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .status-pill {
+    font-size: 11px;
+    font-weight: 600;
+    color: #0f766e;
+    background: #f0fdfa;
+    border: 1px solid #99f6e4;
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+  .readout-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    font-size: 11.2px;
+    color: #334155;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 4px 8px;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+  }
+  .readout-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+  .readout-item strong {
+    color: #0f172a;
+  }
+  .canvas-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    position: relative;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
 </style>
 </head>
-
 <body>
-<div class="container">
-<h1>Odd Pair (2n-3 ~ 3) Add or Sub (Even = Odd<sub>2</sub> ± Odd<sub>1</sub>) Synchronization Viewer</h1>
+<div class="app-shell">
+  <div class="top-bar">
+    <div class="controls">
+      <div class="ctrl-group">
+        <label for="maxN">max n:</label>
+        <input type="number" id="maxN" value="400" min="4" max="10000" step="1" style="width: 76px;">
+      </div>
+      <div class="ctrl-group">
+        <label for="yScaleMax">Y-scale max:</label>
+        <input type="number" id="yScaleMax" value="100" min="0.5" max="50000" step="any" style="width: 72px;">
+      </div>
+      <div class="ctrl-group">
+        <label for="yAxisMode">Y-axis:</label>
+        <select id="yAxisMode" onchange="onYAxisModeChange()">
+          <option value="value" selected>Value</option>
+          <option value="ratio">Ratio (/ Pp_avg)</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label for="xAxisMode">X-axis:</label>
+        <select id="xAxisMode" onchange="renderAll()">
+          <option value="n" selected>n (for even 2n)</option>
+          <option value="2n">2n (even integer)</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button type="button" onclick="renderAll()">Run</button>
+      <button type="button" class="secondary" onclick="toggleAll(true)">All ON</button>
+      <button type="button" class="muted" onclick="toggleAll(false)">All OFF</button>
+    </div>
+  </div>
 
-<div class="control-panel">
-<div class="control-item">
-<label>2n:</label>
-<input type="number" id="maxEven" value="2000" min="20" max="20000" step="2" style="width: 75px;">
-</div>
+  <div class="legend-bar" id="legendBar">
+    <div class="legend-group">
+      <span class="legend-title">Actual (Solid):</span>
+      <span class="legend-item" data-key="a" onclick="toggleKey('a')">
+        <input type="checkbox" id="chk_a" checked onclick="event.stopPropagation(); toggleKey('a');">
+        <span class="line-sample" style="border-top: 2px solid #000000;"></span>
+        <span>a (Odd primes)</span>
+      </span>
+      <span class="legend-item" data-key="b" onclick="toggleKey('b')">
+        <input type="checkbox" id="chk_b" checked onclick="event.stopPropagation(); toggleKey('b');">
+        <span class="line-sample" style="border-top: 2px solid #6b7280;"></span>
+        <span>b (Odd composites)</span>
+      </span>
+      <span class="legend-item" data-key="Pp" onclick="toggleKey('Pp')">
+        <input type="checkbox" id="chk_Pp" checked onclick="event.stopPropagation(); toggleKey('Pp');">
+        <span class="line-sample" style="border-top: 2px solid #dc2626;"></span>
+        <span>Pp (Prime pairs)</span>
+      </span>
+      <span class="legend-item" data-key="Cc" onclick="toggleKey('Cc')">
+        <input type="checkbox" id="chk_Cc" checked onclick="event.stopPropagation(); toggleKey('Cc');">
+        <span class="line-sample" style="border-top: 2px solid #2563eb;"></span>
+        <span>Cc (Composite pairs)</span>
+      </span>
+      <span class="legend-item off" data-key="Mp" onclick="toggleKey('Mp')">
+        <input type="checkbox" id="chk_Mp" onclick="event.stopPropagation(); toggleKey('Mp');">
+        <span class="line-sample" style="border-top: 2px solid #7c3aed;"></span>
+        <span>Mp (Mixed pairs)</span>
+      </span>
+      <span class="legend-item off" data-key="C3" onclick="toggleKey('C3')">
+        <input type="checkbox" id="chk_C3" onclick="event.stopPropagation(); toggleKey('C3');">
+        <span class="line-sample" style="border-top: 2px solid #f97316;"></span>
+        <span>C₃ (Odd mult. of 3)</span>
+      </span>
+      <span class="legend-item off" data-key="Cx" onclick="toggleKey('Cx')">
+        <input type="checkbox" id="chk_Cx" onclick="event.stopPropagation(); toggleKey('Cx');">
+        <span class="line-sample" style="border-top: 2px solid #16a34a;"></span>
+        <span>Cx (Other composites)</span>
+      </span>
+    </div>
 
-<div class="control-item">
-<label>Y Top:</label>
-<input type="number" id="yScale" value="300" min="1" max="100000" step="10" style="width: 75px;">
-</div>
+    <div class="legend-divider"></div>
 
-<div class="control-item">
-<label>a, b Mode:</label>
-<select id="abMode">
-<option value="actual">Actual</option>
-<option value="chebyshev">Chebyshev (a = c·2n/ln(2n))</option>
-</select>
-</div>
+    <div class="legend-group">
+      <span class="legend-title">Average & Deviation (Dashed):</span>
+      <span class="legend-item" data-key="Pp_avg" onclick="toggleKey('Pp_avg')">
+        <input type="checkbox" id="chk_Pp_avg" checked onclick="event.stopPropagation(); toggleKey('Pp_avg');">
+        <span class="line-sample" style="border-top: 2px dashed #ec4899;"></span>
+        <span>Pp_avg (Prime pair avg)</span>
+      </span>
+      <span class="legend-item" data-key="Cc_avg" onclick="toggleKey('Cc_avg')">
+        <input type="checkbox" id="chk_Cc_avg" checked onclick="event.stopPropagation(); toggleKey('Cc_avg');">
+        <span class="line-sample" style="border-top: 2px dashed #06b6d4;"></span>
+        <span>Cc_avg (Composite pair avg)</span>
+      </span>
+      <span class="legend-item off" data-key="Mm_avg" onclick="toggleKey('Mm_avg')">
+        <input type="checkbox" id="chk_Mm_avg" onclick="event.stopPropagation(); toggleKey('Mm_avg');">
+        <span class="line-sample" style="border-top: 2px dashed #a78bfa;"></span>
+        <span>Mm_avg (Mixed pair avg)</span>
+      </span>
+      <span class="legend-item off" data-key="minus_dPp" onclick="toggleKey('minus_dPp')">
+        <input type="checkbox" id="chk_minus_dPp" onclick="event.stopPropagation(); toggleKey('minus_dPp');">
+        <span class="line-sample" style="border-top: 2px dashed #f97316;"></span>
+        <span>-ΔPp (Pp_avg - Pp)</span>
+      </span>
+      <span class="legend-item" data-key="minus_dCc" onclick="toggleKey('minus_dCc')">
+        <input type="checkbox" id="chk_minus_dCc" checked onclick="event.stopPropagation(); toggleKey('minus_dCc');">
+        <span class="line-sample" style="border-top: 2px dashed #16a34a;"></span>
+        <span>-ΔCc (Cc_avg - Cc)</span>
+      </span>
+    </div>
+  </div>
 
-<div class="control-item">
-<label>c:</label>
-<input type="number" id="cParam" value="0.92" min="0.01" max="5.0" step="0.01" style="width: 65px;">
-</div>
-
-<div class="control-item">
-<label>Mode:</label>
-<select id="sumMode">
-<option value="add">Even = Odd<sub>2</sub> + Odd<sub>1</sub> (6 ~ 4n−6)</option>
-<option value="sub">Even = Odd<sub>2</sub> − Odd<sub>1</sub> (0 ~ 2n−6)</option>
-</select>
-</div>
-
-<div class="control-item">
-<label>Items:</label>
-<select id="itemMode">
-<option value="all3">Cp + Pp + Mp + (Pavg−Pp)</option>
-<option value="pavgDiff">Pavg − Pp only</option>
-<option value="hpmp">Hp + Mp</option>
-<option value="cp">Cp only</option>
-<option value="pp">Pp only</option>
-<option value="mp">Mp only</option>
-</select>
-</div>
-
-<button onclick="runCalculation()">Render</button>
-
-<div class="count-display" id="countResult">
-Odd Primes a = - / Odd Composites b = -
-</div>
-</div>
-
-<div class="canvas-container">
-<canvas id="graphCanvas" width="810" height="420"></canvas>
-</div>
+  <div class="main-stage">
+    <div class="chart-header">
+      <span id="chartTitle">Goldbach Viewer (Lean 4 PairSyncDef): Actual (Solid) & Average / Deviation (Dashed)</span>
+      <div class="header-right">
+        <span class="status-pill" id="statusInfo">n = 4..400</span>
+      </div>
+    </div>
+    <div class="readout-bar" id="readoutBar">
+      <span class="readout-item"><strong>n = 400</strong></span>
+      <span class="readout-item">Loading...</span>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="viewerCanvas"></canvas>
+    </div>
+  </div>
 </div>
 
 <script>
-function runCalculation() {
-let maxEv = parseInt(document.getElementById('maxEven').value);
-if (maxEv % 2 !== 0) maxEv--;
-
-const mode = document.getElementById('sumMode').value;
-const abMode = document.getElementById('abMode').value;
-const cVal = parseFloat(document.getElementById('cParam').value) || 0.92;
-
-// Sieve of Eratosthenes
-let maxCheck = maxEv * 2 + 100;
-let primeTable = new Uint8Array(maxCheck);
-primeTable.fill(1);
-primeTable[0] = primeTable[1] = 0;
-for (let p = 2; p * p < maxCheck; p++) {
-if (primeTable[p]) {
-for (let i = p * p; i < maxCheck; i += p) primeTable[i] = 0;
-}
-}
-
-let ppHist = {}, ccHist = {}, mpHist = {}, hpHist = {};
-
-for (let k = 3; k <= maxEv - 3; k += 2) {
-let isPrimeK = primeTable[k] === 1;
-for (let m = k; m <= maxEv - 3; m += 2) {
-let isPrimeM = primeTable[m] === 1;
-let sum = (mode === "add") ? k + m : Math.abs(k - m);
-let weight = (k === m) ? 0.5 : 1.0;
-
-if (isPrimeK && isPrimeM) {
-ppHist[sum] = (ppHist[sum] || 0) + weight;
-} else if (!isPrimeK && !isPrimeM) {
-ccHist[sum] = (ccHist[sum] || 0) + weight;
-} else {
-mpHist[sum] = (mpHist[sum] || 0) + weight;
-}
-}
-}
-
-for (let s in ccHist) hpHist[s] = (hpHist[s] || 0) + ccHist[s];
-for (let s in ppHist) hpHist[s] = (hpHist[s] || 0) + (ppHist[s] || 0);
-
-let actualA = 0, actualB = 0;
-for (let k = 3; k <= maxEv - 3; k += 2) {
-if (primeTable[k] === 1) actualA++;
-else actualB++;
-}
-
-let a = 0, b = 0;
-if (abMode === "actual") {
-a = actualA;
-b = actualB;
-document.getElementById('countResult').textContent = `Odd Primes a = ${a} / Odd Composites b = ${b}`;
-} else {
-let totalOdds = actualA + actualB;
-a = cVal * maxEv / Math.log(maxEv);
-b = Math.max(0, totalOdds - a);
-document.getElementById('countResult').textContent = `Odd Primes a = ${a.toFixed(2)} / Odd Composites b = ${b.toFixed(2)}`;
-}
-
-let denom = a + b;
-let pavg = denom ? (a * a) / (2 * denom) : 0; // a^2 / (2a + 2b)
-let sqB = denom ? (b * b) / (2 * denom) : 0;
-let sqAB = denom ? (a * a + b * b) / (2 * denom) : 0;
-let sq2ab = denom ? (2 * a * b) / (2 * denom) : 0;
-
-let minSum = (mode === "add") ? 6 : 0;
-let maxSum = (mode === "add") ? 2 * maxEv - 6 : maxEv - 6;
-
-let sums = [];
-let pavgDiffHist = {};
-for (let s = minSum; s <= maxSum; s += 2) {
-sums.push(s);
-let ppVal = ppHist[s] || 0;
-pavgDiffHist[s] = pavg - ppVal;
-}
-
-drawGraph(sums, ppHist, ccHist, mpHist, hpHist, pavgDiffHist, pavg, sqB, sqAB, sq2ab, abMode, cVal);
-}
-
-function drawGraph(sums, ppHist, ccHist, mpHist, hpHist, pavgDiffHist, pavg, sqB, sqAB, sq2ab, abMode, cVal) {
-const canvas = document.getElementById('graphCanvas');
-const ctx = canvas.getContext('2d');
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-const padding = { top: 55, right: 30, bottom: 40, left: 60 };
-const graphWidth = canvas.width - padding.left - padding.right;
-const graphHeight = canvas.height - padding.top - padding.bottom;
-
-let yScaleInput = parseFloat(document.getElementById('yScale').value);
-let yTop = (yScaleInput && yScaleInput > 0) ? yScaleInput : 300;
-let yBottom = -(yTop / 4);
-
-function getX(v) {
-return padding.left + ((v - sums[0]) / (sums[sums.length - 1] - sums[0])) * graphWidth;
-}
-function getY(v) {
-return padding.top + ((yTop - v) / (yTop - yBottom)) * graphHeight;
-}
-
-// Horizontal grid lines (upper: 0 to yTop, lower: yBottom to 0)
-ctx.strokeStyle = '#e2e8f0';
-ctx.lineWidth = 1;
-let upStep = Math.max(1, Math.ceil(yTop / 4));
-for (let y = upStep; y <= yTop; y += upStep) {
-let yy = getY(y);
-ctx.beginPath();
-ctx.moveTo(padding.left, yy);
-ctx.lineTo(canvas.width - padding.right, yy);
-ctx.stroke();
-ctx.fillStyle = '#64748b';
-ctx.font = '10px sans-serif';
-ctx.fillText(y.toFixed(0), padding.left - 50, yy + 4);
-}
-if (upStep !== yTop) {
-let yyTop = getY(yTop);
-ctx.beginPath();
-ctx.moveTo(padding.left, yyTop);
-ctx.lineTo(canvas.width - padding.right, yyTop);
-ctx.stroke();
-ctx.fillStyle = '#64748b';
-ctx.font = '10px sans-serif';
-ctx.fillText(yTop.toFixed(0), padding.left - 50, yyTop + 4);
-}
-
-let downStep = Math.abs(yBottom) / 2;
-for (let k = 1; k <= 2; k++) {
-let y = -(downStep * k);
-let yy = getY(y);
-ctx.beginPath();
-ctx.moveTo(padding.left, yy);
-ctx.lineTo(canvas.width - padding.right, yy);
-ctx.stroke();
-ctx.fillStyle = '#64748b';
-ctx.font = '10px sans-serif';
-ctx.fillText(y.toFixed(1), padding.left - 50, yy + 4);
-}
-
-// Zero axis line
-let zeroY = getY(0);
-ctx.strokeStyle = '#475569';
-ctx.lineWidth = 1.2;
-ctx.beginPath();
-ctx.moveTo(padding.left, zeroY);
-ctx.lineTo(canvas.width - padding.right, zeroY);
-ctx.stroke();
-ctx.fillStyle = '#475569';
-ctx.font = '10px sans-serif';
-ctx.fillText('0', padding.left - 50, zeroY + 4);
-
-// X axis labels
-let xLabelInterval = Math.ceil(sums.length / 10);
-for (let i = 0; i < sums.length; i++) {
-if (i % xLabelInterval === 0 || i === sums.length - 1) {
-let x = getX(sums[i]);
-ctx.fillStyle = '#64748b';
-ctx.font = '10px sans-serif';
-ctx.fillText(sums[i], x - 10, canvas.height - padding.bottom + 15);
-}
-}
-
-const itemMode = document.getElementById('itemMode').value;
-
-function drawLine(hist, color) {
-ctx.strokeStyle = color;
-ctx.lineWidth = 1.5;
-ctx.setLineDash([]);
-ctx.beginPath();
-ctx.moveTo(getX(sums[0]), getY(hist[sums[0]] ?? 0));
-for (let i = 1; i < sums.length; i++) {
-let dz = hist[sums[i]] ?? 0;
-ctx.lineTo(getX(sums[i]), getY(dz));
-}
-ctx.stroke();
-}
-
-if (itemMode === "all3") {
-drawLine(ccHist, '#FF00FF');
-drawLine(ppHist, '#00CCFF');
-drawLine(mpHist, '#006400');
-drawLine(pavgDiffHist, '#FF6600');
-}
-if (itemMode === "pavgDiff") drawLine(pavgDiffHist, '#FF6600');
-if (itemMode === "hpmp") {
-drawLine(hpHist, '#800080');
-drawLine(mpHist, '#006400');
-}
-if (itemMode === "cp") drawLine(ccHist, '#FF00FF');
-if (itemMode === "pp") drawLine(ppHist, '#00CCFF');
-if (itemMode === "mp") drawLine(mpHist, '#006400');
-
-function dashedLine(value, color) {
-ctx.strokeStyle = color;
-ctx.lineWidth = 2;
-ctx.setLineDash([6, 4]);
-ctx.beginPath();
-ctx.moveTo(getX(sums[0]), getY(value));
-ctx.lineTo(getX(sums[sums.length - 1]), getY(value));
-ctx.stroke();
-ctx.setLineDash([]);
-}
-
-// Reference dashed lines (without C3 and Cx)
-dashedLine(pavg, '#0000FF');
-dashedLine(sqB, '#FF0000');
-dashedLine(sqAB, '#AA00AA');
-dashedLine(sq2ab, '#00AA00');
-
-const solidLegend = [
-{ label: 'Pp', color: '#00CCFF' },
-{ label: 'Cp', color: '#FF00FF' },
-{ label: 'Hp', color: '#800080' },
-{ label: 'Mp', color: '#006400' },
-{ label: 'Pavg − Pp', color: '#FF6600' }
+const SERIES_KEYS = [
+  'a', 'b', 'Pp', 'Cc', 'Mp', 'C3', 'Cx',
+  'Pp_avg', 'Cc_avg', 'Mm_avg', 'minus_dPp', 'minus_dCc'
 ];
 
-const dashedLegend = [
-{ label: 'Pavg = a²/[2(a+b)]', color: '#0000FF' },
-{ label: 'b²/[2(a+b)]', color: '#FF0000' },
-{ label: '(a²+b²)/[2(a+b)]', color: '#AA00AA' },
-{ label: 'ab/[a+b]', color: '#00AA00' }
-];
+const seriesState = {
+  a: true,
+  b: true,
+  Pp: true,
+  Cc: true,
+  Mp: false,
+  C3: false,
+  Cx: false,
+  Pp_avg: true,
+  Cc_avg: true,
+  Mm_avg: false,
+  minus_dPp: false,
+  minus_dCc: true
+};
 
-let lx = padding.left + 5;
-let ly = 5;
+let lastValueYMax = 100;
 
-solidLegend.forEach(item => {
-ctx.strokeStyle = item.color;
-ctx.lineWidth = 3;
-ctx.setLineDash([]);
-ctx.beginPath();
-ctx.moveTo(lx, ly);
-ctx.lineTo(lx + 25, ly);
-ctx.stroke();
-ctx.fillStyle = '#333';
-ctx.font = 'bold 10px sans-serif';
-ctx.fillText(item.label, lx + 30, ly + 4);
-lx += 115;
-});
+function onYAxisModeChange() {
+  const mode = document.getElementById('yAxisMode').value;
+  const yInput = document.getElementById('yScaleMax');
+  const title = document.getElementById('chartTitle');
 
-lx = padding.left + 5;
-ly = 25;
-
-dashedLegend.forEach(item => {
-ctx.strokeStyle = item.color;
-ctx.lineWidth = 3;
-ctx.setLineDash([6, 4]);
-ctx.beginPath();
-ctx.moveTo(lx, ly);
-ctx.lineTo(lx + 25, ly);
-ctx.stroke();
-ctx.setLineDash([]);
-ctx.fillStyle = '#333';
-ctx.font = 'bold 10px sans-serif';
-ctx.fillText(item.label, lx + 30, ly + 4);
-lx += 135;
-});
-
-let modeLabel = (abMode === "actual") ? "Actual" : `Chebyshev (c = ${cVal})`;
-ctx.fillStyle = '#111';
-ctx.font = 'bold 11px sans-serif';
-ctx.fillText(`a: Odd Primes, b: Odd Composites | ${modeLabel} | Y Top: ${yTop} / Y Bottom: ${yBottom}`, canvas.width / 2 - 230, canvas.height - 5);
+  if (mode === 'ratio') {
+    const cur = parseFloat(yInput.value);
+    if (!isNaN(cur) && cur > 5) lastValueYMax = cur;
+    yInput.value = 2.0;
+    title.textContent = 'Goldbach Viewer (Ratio Mode: divided by Pp_avg = a² / (2(a+b)))';
+  } else {
+    yInput.value = lastValueYMax;
+    title.textContent = 'Goldbach Viewer (Lean 4 PairSyncDef): Actual (Solid) & Average / Deviation (Dashed)';
+  }
+  drawChart();
 }
 
-window.onload = runCalculation;
+function syncLegendUI() {
+  for (const key of SERIES_KEYS) {
+    const active = !!seriesState[key];
+    const item = document.querySelector(`.legend-item[data-key="${key}"]`);
+    const chk = document.getElementById(`chk_${key}`);
+    if (item) item.classList.toggle('off', !active);
+    if (chk) chk.checked = active;
+  }
+}
+
+function toggleKey(key) {
+  seriesState[key] = !seriesState[key];
+  syncLegendUI();
+  drawChart();
+}
+
+function toggleAll(flag) {
+  for (const key of SERIES_KEYS) {
+    seriesState[key] = flag;
+  }
+  syncLegendUI();
+  drawChart();
+}
+
+function buildPrimes(limit) {
+  const isPrime = new Uint8Array(limit + 1);
+  isPrime.fill(1);
+  if (limit >= 0) isPrime[0] = 0;
+  if (limit >= 1) isPrime[1] = 0;
+  for (let p = 2; p * p <= limit; p++) {
+    if (isPrime[p]) {
+      for (let m = p * p; m <= limit; m += p) {
+        isPrime[m] = 0;
+      }
+    }
+  }
+  return isPrime;
+}
+
+function computeMetrics(maxN) {
+  const safeMaxN = Math.max(4, maxN);
+  const limit = 2 * safeMaxN + 16;
+  const isPrime = buildPrimes(limit);
+
+  const xs = [];
+  const data = {
+    a: [],
+    b: [],
+    Pp: [],
+    Cc: [],
+    Mp: [],
+    C3: [],
+    Cx: [],
+    Pp_avg: [],
+    Cc_avg: [],
+    Mm_avg: [],
+    minus_dPp: [],
+    minus_dCc: []
+  };
+
+  for (let n = 4; n <= safeMaxN; n++) {
+    const twoN = 2 * n;
+    let a = 0;
+    let b = 0;
+    let ppOrd = 0;
+    let ccOrd = 0;
+    let pcOrd = 0;
+    let cc3Ord = 0;
+    let ccxOrd = 0;
+
+    for (let k = 3; k <= twoN - 3; k += 2) {
+      const kPrime = isPrime[k] === 1;
+      const m = twoN - k;
+      const mPrime = isPrime[m] === 1;
+
+      if (kPrime) {
+        a++;
+        if (mPrime) ppOrd++;
+        else pcOrd++;
+      } else {
+        b++;
+        if (!mPrime) {
+          ccOrd++;
+          if (k % 3 === 0 && m % 3 === 0) cc3Ord++;
+          else ccxOrd++;
+        }
+      }
+    }
+
+    const pp = ppOrd / 2;
+    const cc = ccOrd / 2;
+    const mp = pcOrd;
+    const c3 = cc3Ord / 2;
+    const cx = ccxOrd / 2;
+
+    const ab = a + b;
+    const ppAvg = ab > 0 ? (a * a) / (2 * ab) : 0;
+    const ccAvg = ab > 0 ? (b * b) / (2 * ab) : 0;
+    const mmAvg = ab > 0 ? (a * b) / ab : 0;
+
+    const minusDPp = ppAvg - pp;
+    const minusDCc = ccAvg - cc;
+
+    xs.push(n);
+    data.a.push(a);
+    data.b.push(b);
+    data.Pp.push(pp);
+    data.Cc.push(cc);
+    data.Mp.push(mp);
+    data.C3.push(c3);
+    data.Cx.push(cx);
+    data.Pp_avg.push(ppAvg);
+    data.Cc_avg.push(ccAvg);
+    data.Mm_avg.push(mmAvg);
+    data.minus_dPp.push(minusDPp);
+    data.minus_dCc.push(minusDCc);
+  }
+
+  return { xs, data };
+}
+
+let cachedResult = null;
+
+function updateReadout() {
+  if (!cachedResult || !cachedResult.xs.length) return;
+  const idx = cachedResult.xs.length - 1;
+  const nVal = cachedResult.xs[idx];
+  const d = cachedResult.data;
+
+  const fmt = (v) => v.toFixed(2);
+  document.getElementById('readoutBar').innerHTML = `
+    <span class="readout-item"><strong>n=${nVal} (2n=${2 * nVal})</strong></span>
+    <span class="readout-item">a: <strong>${d.a[idx]}</strong></span>
+    <span class="readout-item">b: <strong>${d.b[idx]}</strong></span>
+    <span class="readout-item">Pp: <strong>${fmt(d.Pp[idx])}</strong></span>
+    <span class="readout-item">Cc: <strong>${fmt(d.Cc[idx])}</strong></span>
+    <span class="readout-item">Mp: <strong>${fmt(d.Mp[idx])}</strong></span>
+    <span class="readout-item">C₃: <strong>${fmt(d.C3[idx])}</strong></span>
+    <span class="readout-item">Cx: <strong>${fmt(d.Cx[idx])}</strong></span>
+    <span class="readout-item" style="color:#64748b;">|</span>
+    <span class="readout-item">Pp_avg: <strong>${fmt(d.Pp_avg[idx])}</strong></span>
+    <span class="readout-item">Cc_avg: <strong>${fmt(d.Cc_avg[idx])}</strong></span>
+    <span class="readout-item">Mm_avg: <strong>${fmt(d.Mm_avg[idx])}</strong></span>
+    <span class="readout-item">-ΔPp: <strong>${fmt(d.minus_dPp[idx])}</strong></span>
+    <span class="readout-item">-ΔCc: <strong>${fmt(d.minus_dCc[idx])}</strong></span>
+  `;
+}
+
+function renderAll() {
+  const maxNInput = parseInt(document.getElementById('maxN').value, 10);
+  const maxN = isNaN(maxNInput) ? 400 : Math.max(4, Math.min(10000, maxNInput));
+  document.getElementById('maxN').value = maxN;
+
+  cachedResult = computeMetrics(maxN);
+
+  const axisMode = document.getElementById('xAxisMode').value;
+  document.getElementById('statusInfo').textContent =
+    axisMode === '2n'
+      ? `n = 4..${maxN} (2n = 8..${2 * maxN})`
+      : `n = 4..${maxN}`;
+
+  updateReadout();
+  drawChart();
+}
+
+function drawChart() {
+  if (!cachedResult) return;
+
+  const canvas = document.getElementById('viewerCanvas');
+  const wrap = canvas.parentElement;
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = Math.max(300, wrap.clientWidth);
+  const cssH = Math.max(180, wrap.clientHeight);
+
+  if (canvas.width !== Math.floor(cssW * dpr) || canvas.height !== Math.floor(cssH * dpr)) {
+    canvas.width = Math.floor(cssW * dpr);
+    canvas.height = Math.floor(cssH * dpr);
+  }
+
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  const axisMode = document.getElementById('xAxisMode').value;
+  const yMode = document.getElementById('yAxisMode').value;
+  const isRatio = (yMode === 'ratio');
+
+  const rawXs = cachedResult.xs;
+  const xVals = axisMode === '2n' ? rawXs.map(n => 2 * n) : rawXs;
+  const ppAvgArr = cachedResult.data.Pp_avg;
+
+  const yScaleInput = parseFloat(document.getElementById('yScaleMax').value);
+  const yMax = (!isNaN(yScaleInput) && yScaleInput > 0) ? yScaleInput : (isRatio ? 2.0 : 100);
+  const yMin = 0;
+
+  const pad = { top: 14, right: 18, bottom: 28, left: 48 };
+  const plotW = Math.max(40, cssW - pad.left - pad.right);
+  const plotH = Math.max(40, cssH - pad.top - pad.bottom);
+
+  const minX = xVals[0];
+  const maxX = xVals[xVals.length - 1];
+
+  const toX = (val) => (maxX === minX ? pad.left : pad.left + ((val - minX) / (maxX - minX)) * plotW);
+  const toY = (val) => pad.top + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+
+  const yStep = isRatio ? (yMax <= 3 ? 0.5 : Math.ceil(yMax / 10)) : Math.max(1, Math.ceil(yMax / 10));
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let y = yMin; y <= yMax + 1e-9; y += yStep) {
+    const py = toY(y);
+    ctx.beginPath();
+    ctx.strokeStyle = (Math.abs(y) < 1e-9) ? '#64748b' : '#e2e8f0';
+    ctx.lineWidth = (Math.abs(y) < 1e-9) ? 1.2 : 0.8;
+    ctx.moveTo(pad.left, py);
+    ctx.lineTo(pad.left + plotW, py);
+    ctx.stroke();
+
+    ctx.fillStyle = '#475569';
+    ctx.fillText(String(Math.round(y * 100) / 100), pad.left - 6, py);
+  }
+
+  if (isRatio && 1.0 <= yMax) {
+    const py1 = toY(1.0);
+    ctx.beginPath();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([6, 4]);
+    ctx.moveTo(pad.left, py1);
+    ctx.lineTo(pad.left + plotW, py1);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  const tickCount = Math.min(12, xVals.length);
+  const stepIdx = Math.max(1, Math.floor((xVals.length - 1) / Math.max(1, tickCount - 1)));
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for (let i = 0; i < xVals.length; i += stepIdx) {
+    const px = toX(xVals[i]);
+    ctx.beginPath();
+    ctx.strokeStyle = '#f1f5f9';
+    ctx.lineWidth = 0.8;
+    ctx.moveTo(px, pad.top);
+    ctx.lineTo(px, pad.top + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = '#475569';
+    ctx.fillText(String(xVals[i]), px, pad.top + plotH + 6);
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(pad.left, pad.top, plotW, plotH);
+  ctx.clip();
+
+  const styles = {
+    a:         { color: '#000000', dash: [],     width: 1.7 },
+    b:         { color: '#6b7280', dash: [],     width: 1.7 },
+    Pp:        { color: '#dc2626', dash: [],     width: 1.8 },
+    Cc:        { color: '#2563eb', dash: [],     width: 1.8 },
+    Mp:        { color: '#7c3aed', dash: [],     width: 1.7 },
+    C3:        { color: '#f97316', dash: [],     width: 1.7 },
+    Cx:        { color: '#16a34a', dash: [],     width: 1.7 },
+    Pp_avg:    { color: '#ec4899', dash: [5, 3], width: 1.8 },
+    Cc_avg:    { color: '#06b6d4', dash: [5, 3], width: 1.8 },
+    Mm_avg:    { color: '#a78bfa', dash: [5, 3], width: 1.7 },
+    minus_dPp: { color: '#f97316', dash: [5, 3], width: 1.8 },
+    minus_dCc: { color: '#16a34a', dash: [5, 3], width: 1.8 }
+  };
+
+  for (const key of SERIES_KEYS) {
+    if (!seriesState[key]) continue;
+    const st = styles[key];
+    const arr = cachedResult.data[key];
+    if (!arr || !arr.length) continue;
+
+    ctx.beginPath();
+    ctx.strokeStyle = st.color;
+    ctx.lineWidth = st.width;
+    ctx.setLineDash(st.dash);
+
+    for (let i = 0; i < arr.length; i++) {
+      const val = isRatio
+        ? (ppAvgArr[i] > 0 ? arr[i] / ppAvgArr[i] : 0)
+        : arr[i];
+      const px = toX(xVals[i]);
+      const py = toY(val);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+  ctx.restore();
+}
+
+window.addEventListener('resize', () => {
+  drawChart();
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  syncLegendUI();
+  renderAll();
+});
 </script>
-
 </body>
 </html>
