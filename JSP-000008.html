@@ -226,17 +226,17 @@
     <div class="controls">
       <div class="ctrl-group">
         <label for="maxN">max n:</label>
-        <input type="number" id="maxN" value="400" min="4" max="10000" step="1" style="width: 76px;">
+        <input type="number" id="maxN" value="1000" min="4" max="10000" step="1" style="width: 76px;">
       </div>
       <div class="ctrl-group">
         <label for="yScaleMax">Y-scale max:</label>
-        <input type="number" id="yScaleMax" value="100" min="0.5" max="50000" step="any" style="width: 72px;">
+        <input type="number" id="yScaleMax" value="2.5" min="0.5" max="50000" step="any" style="width: 72px;">
       </div>
       <div class="ctrl-group">
         <label for="yAxisMode">Y-axis:</label>
         <select id="yAxisMode" onchange="onYAxisModeChange()">
-          <option value="value" selected>Value</option>
-          <option value="ratio">Ratio (/ Pp_avg)</option>
+          <option value="value">Value</option>
+          <option value="ratio" selected>Ratio (/ Pp_avg)</option>
         </select>
       </div>
       <div class="ctrl-group">
@@ -255,7 +255,7 @@
       <div class="ctrl-group">
         <label for="abPrimeLimit">Max sieve p:</label>
         <button type="button" class="secondary" id="abPrevBtn" onclick="stepSievePrime(-1)" style="padding:2px 7px;" disabled>▼</button>
-        <input type="number" id="abPrimeLimit" value="3" min="3" step="2" readonly disabled style="width:52px;text-align:center;">
+        <input type="number" id="abPrimeLimit" value="11" min="3" step="2" readonly disabled style="width:52px;text-align:center;">
         <button type="button" class="secondary" id="abNextBtn" onclick="stepSievePrime(1)" style="padding:2px 7px;" disabled>▲</button>
       </div>
     </div>
@@ -304,8 +304,8 @@
         <span class="line-sample" style="border-top: 2px solid #16a34a;"></span>
         <span>Cx (Other B-B pairs)</span>
       </span>
-      <span class="legend-item off" data-key="Cc_min" onclick="toggleKey('Cc_min')">
-        <input type="checkbox" id="chk_Cc_min" onclick="event.stopPropagation(); toggleKey('Cc_min');">
+      <span class="legend-item" data-key="Cc_min" onclick="toggleKey('Cc_min')">
+        <input type="checkbox" id="chk_Cc_min" checked onclick="event.stopPropagation(); toggleKey('Cc_min');">
         <span class="line-sample" style="border-top: 2px solid #0284c7;"></span>
         <span>Cc_min ((b - a)/2)</span>
       </span>
@@ -340,18 +340,23 @@
         <span class="line-sample" style="border-top: 2px dashed #16a34a;"></span>
         <span>-ΔCc (Cc_avg - Cc)</span>
       </span>
+      <span class="legend-item" data-key="C3_Cc" onclick="toggleKey('C3_Cc')">
+        <input type="checkbox" id="chk_C3_Cc" checked onclick="event.stopPropagation(); toggleKey('C3_Cc');">
+        <span class="line-sample" style="border-top: 2px dashed #000000;"></span>
+        <span>C₃/Cc</span>
+      </span>
     </div>
   </div>
 
   <div class="main-stage">
     <div class="chart-header">
-      <span id="chartTitle">Goldbach Viewer (Lean 4 PairSyncDef): Actual (Solid) & Average / Deviation (Dashed)</span>
+      <span id="chartTitle">Goldbach Viewer (Ratio Mode: divided by Pp_avg = a² / (2(a+b)))</span>
       <div class="header-right">
-        <span class="status-pill" id="statusInfo">n = 4..400</span>
+        <span class="status-pill" id="statusInfo">n = 4..1000 | a/b: All</span>
       </div>
     </div>
     <div class="readout-bar" id="readoutBar">
-      <span class="readout-item"><strong>n = 400</strong></span>
+      <span class="readout-item"><strong>n = 1000</strong></span>
       <span class="readout-item">Loading...</span>
     </div>
     <div class="canvas-wrap">
@@ -363,7 +368,7 @@
 <script>
 const SERIES_KEYS = [
   'a', 'b', 'Pp', 'Cc', 'Mp', 'C3', 'Cx', 'Cc_min',
-  'Pp_avg', 'Cc_avg', 'Mm_avg', 'minus_dPp', 'minus_dCc'
+  'Pp_avg', 'Cc_avg', 'Mm_avg', 'minus_dPp', 'minus_dCc', 'C3_Cc'
 ];
 
 const seriesState = {
@@ -374,12 +379,13 @@ const seriesState = {
   Mp: false,
   C3: false,
   Cx: false,
-  Cc_min: false,
+  Cc_min: true,
   Pp_avg: true,
   Cc_avg: true,
   Mm_avg: false,
   minus_dPp: false,
-  minus_dCc: true
+  minus_dCc: true,
+  C3_Cc: true
 };
 
 let lastValueYMax = 100;
@@ -411,7 +417,7 @@ function buildOddPrimes(limit) {
 
 function getAbSettings() {
   const useAll = document.getElementById('abAll').checked;
-  const pMax = parseInt(document.getElementById('abPrimeLimit').value, 10) || 3;
+  const pMax = parseInt(document.getElementById('abPrimeLimit').value, 10) || 11;
   return { useAll, pMax };
 }
 
@@ -442,7 +448,7 @@ function isInSideB(k, isPrime, abSettings) {
   for (let i = 0; i < oddPrimes.length; i++) {
     const p = oddPrimes[i];
     if (p > abSettings.pMax) break;
-    if (k % p === 0) return true;
+    if (k > p && k % p === 0) return true;
   }
   return false;
 }
@@ -455,7 +461,7 @@ function onYAxisModeChange() {
   if (mode === 'ratio') {
     const cur = parseFloat(yInput.value);
     if (!isNaN(cur) && cur > 5) lastValueYMax = cur;
-    yInput.value = 2.0;
+    yInput.value = 2.5;
     title.textContent = 'Goldbach Viewer (Ratio Mode: divided by Pp_avg = a² / (2(a+b)))';
   } else {
     yInput.value = lastValueYMax;
@@ -507,13 +513,15 @@ function computeMetrics(maxN, abSettings) {
     Cc_avg: [],
     Mm_avg: [],
     minus_dPp: [],
-    minus_dCc: []
+    minus_dCc: [],
+    C3_Cc: []
   };
 
   for (let n = 4; n <= safeMaxN; n++) {
     const twoN = 2 * n;
     let a = 0;
     let b = 0;
+    let b3 = 0;
     let ppOrd = 0;
     let ccOrd = 0;
     let pcOrd = 0;
@@ -531,6 +539,7 @@ function computeMetrics(maxN, abSettings) {
         else pcOrd++;
       } else {
         b++;
+        if (k % 3 === 0) b3++;
         if (mSideB) {
           ccOrd++;
           if (k % 3 === 0 && m % 3 === 0) cc3Ord++;
@@ -554,6 +563,8 @@ function computeMetrics(maxN, abSettings) {
     const minusDPp = ppAvg - pp;
     const minusDCc = ccAvg - cc;
 
+    const c3Cc = b > 0 ? b3 / b : 0;
+
     xs.push(n);
     data.a.push(a);
     data.b.push(b);
@@ -568,6 +579,7 @@ function computeMetrics(maxN, abSettings) {
     data.Mm_avg.push(mmAvg);
     data.minus_dPp.push(minusDPp);
     data.minus_dCc.push(minusDCc);
+    data.C3_Cc.push(c3Cc);
   }
 
   return { xs, data };
@@ -599,12 +611,13 @@ function updateReadout() {
     <span class="readout-item">Mm_avg: <strong>${fmt(d.Mm_avg[idx])}</strong></span>
     <span class="readout-item">-ΔPp: <strong>${fmt(d.minus_dPp[idx])}</strong></span>
     <span class="readout-item">-ΔCc: <strong>${fmt(d.minus_dCc[idx])}</strong></span>
+    <span class="readout-item">C₃/Cc: <strong>${fmt(d.C3_Cc[idx])}</strong></span>
   `;
 }
 
 function renderAll() {
   const maxNInput = parseInt(document.getElementById('maxN').value, 10);
-  const maxN = isNaN(maxNInput) ? 400 : Math.max(4, Math.min(10000, maxNInput));
+  const maxN = isNaN(maxNInput) ? 1000 : Math.max(4, Math.min(10000, maxNInput));
   document.getElementById('maxN').value = maxN;
 
   oddPrimes = buildOddPrimes(2 * maxN + 16);
@@ -649,7 +662,7 @@ function drawChart() {
   const ppAvgArr = cachedResult.data.Pp_avg;
 
   const yScaleInput = parseFloat(document.getElementById('yScaleMax').value);
-  const yMax = (!isNaN(yScaleInput) && yScaleInput > 0) ? yScaleInput : (isRatio ? 2.0 : 100);
+  const yMax = (!isNaN(yScaleInput) && yScaleInput > 0) ? yScaleInput : (isRatio ? 2.5 : 100);
   const yMin = -yMax / 10;
 
   const pad = { top: 14, right: 18, bottom: 28, left: 48 };
@@ -733,7 +746,8 @@ function drawChart() {
     Cc_avg:    { color: '#06b6d4', dash: [5, 3], width: 1.8 },
     Mm_avg:    { color: '#a78bfa', dash: [5, 3], width: 1.7 },
     minus_dPp: { color: '#f97316', dash: [5, 3], width: 1.8 },
-    minus_dCc: { color: '#16a34a', dash: [5, 3], width: 1.8 }
+    minus_dCc: { color: '#16a34a', dash: [5, 3], width: 1.8 },
+    C3_Cc:     { color: '#000000', dash: [5, 3], width: 1.8 }
   };
 
   for (const key of SERIES_KEYS) {
@@ -747,15 +761,28 @@ function drawChart() {
     ctx.lineWidth = st.width;
     ctx.setLineDash(st.dash);
 
+    let penDown = false;
     for (let i = 0; i < arr.length; i++) {
       const rawVal = arr[i];
-      const val = isRatio
-        ? (ppAvgArr[i] > 0 ? rawVal / ppAvgArr[i] : 0)
-        : rawVal;
+      let val = rawVal;
+      if (isRatio) {
+        if (key === 'C3_Cc') {
+          val = rawVal;
+        } else if (ppAvgArr[i] > 0.25) {
+          val = rawVal / ppAvgArr[i];
+        } else {
+          penDown = false;
+          continue;
+        }
+      }
       const px = toX(xVals[i]);
       const py = toY(val);
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+      if (!penDown) {
+        ctx.moveTo(px, py);
+        penDown = true;
+      } else {
+        ctx.lineTo(px, py);
+      }
     }
     ctx.stroke();
     ctx.setLineDash([]);
