@@ -29,10 +29,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -f lakefile.lean ] || [ -f lakefile.toml ]; then
-            lake update
-            lake build
-          fi
           lean JSP-000008.lean
 
           LEAN_VER=$(cat lean-toolchain | tr -d '[:space:]' | awk -F':' '{print $2}')
@@ -40,14 +36,8 @@ jobs:
           gh repo clone leanprover/lean4checker /tmp/lean4checker -- --depth 1 --branch "$LEAN_VER" || gh repo clone leanprover/lean4checker /tmp/lean4checker -- --depth 1
           (cd /tmp/lean4checker && lake build)
 
-          if [ -d .lake/build/lib/lean ]; then
-            MOD=$(find .lake/build/lib/lean -name "*.olean" | sed 's|^\.lake/build/lib/lean/||; s|\.olean$||; s|/|.|g' | head -n 1)
-            echo "Auditing module: $MOD"
-            /tmp/lean4checker/.lake/build/bin/lean4checker --fresh "$MOD"
-          else
-            mkdir -p /tmp/audit_proj
-            cp lean-toolchain /tmp/audit_proj/
-            cp JSP-000008.lean /tmp/audit_proj/JSP000008.lean
-            printf 'name = "audit_proj"\ndefaultTargets = ["JSP000008"]\n[[lean_lib]]\nname = "JSP000008"\n' > /tmp/audit_proj/lakefile.toml
-            (cd /tmp/audit_proj && lake build && /tmp/lean4checker/.lake/build/bin/lean4checker --fresh JSP000008)
-          fi
+          mkdir -p /tmp/audit_proj
+          cp lean-toolchain /tmp/audit_proj/
+          cp JSP-000008.lean /tmp/audit_proj/JSP000008.lean
+          printf 'name = "audit_proj"\ndefaultTargets = ["JSP000008"]\n[[lean_lib]]\nname = "JSP000008"\n' > /tmp/audit_proj/lakefile.toml
+          (cd /tmp/audit_proj && lake build && /tmp/lean4checker/.lake/build/bin/lean4checker --fresh JSP000008)
