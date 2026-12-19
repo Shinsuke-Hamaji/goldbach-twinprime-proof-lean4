@@ -16,13 +16,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install elan and Lean 4
-        run: |
-          BASE_URL="https://githubusercontent.com"
-          curl -sSf "${BASE_URL}/elan-init.sh" | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> $GITHUB_PATH
-          export PATH="$HOME/.elan/bin:$PATH"
-          lean --version
+      - name: Setup Lean 4
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
 
       - name: Build & Audit with lean4checker
         env:
