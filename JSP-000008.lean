@@ -102,7 +102,7 @@ def dCcScaled (s : StageState) : Int := (s.a + s.b) * s.Cc - s.b * s.b
 def HasSync (s : StageState) : Prop := dPpScaled s = dCcScaled s
 def Envelope (s : StageState) : Prop := -(dCcScaled s) < s.a * s.a
 
-/-! ### 1. 全段階 k における 1/p ゆらぎの同期と同値帰着 -/
+/-! ### 1. Synchronization of 1/p fluctuations across all stages k and equivalence reduction -/
 
 theorem sync_all_stages (k n : Nat) (hn : 2 < n) : HasSync (concreteStage k n) := by
   unfold HasSync dPpScaled dCcScaled concreteStage
@@ -185,7 +185,7 @@ theorem equivalence_all_stages (k n : Nat) (hn : 2 < n) :
     rw [Int.add_zero] at h1
     exact Int.sub_lt_iff.mpr h1
 
-/-! ### 2. ビューアの段階順序（3だけ ≥ 3+5 ≥ 3+5+7 ≥ All）の単調減少証明 -/
+/-! ### 2. Monotonicity across viewer sieve stages (3 only ≥ 3+5 ≥ 3+5+7 ≥ All) -/
 
 theorem hasDivisorUpTo_mono : ∀ (p d1 d2 : Nat),
     d1 ≤ d2 → hasDivisorUpTo p d1 = true → hasDivisorUpTo p d2 = true
@@ -245,12 +245,12 @@ theorem stage_monotone {k k' n : Nat} (hk : k ≤ k') :
 theorem viewer_stages_monotone_chain (n : Nat) (hn : 3 ≤ n) :
     (concreteStage n n).Pp ≤ (concreteStage 2 n).Pp ∧   -- All ≤ 3+5+7
     (concreteStage 2 n).Pp ≤ (concreteStage 1 n).Pp ∧   -- 3+5+7 ≤ 3+5
-    (concreteStage 1 n).Pp ≤ (concreteStage 0 n).Pp :=  -- 3+5 ≤ 3だけ
+    (concreteStage 1 n).Pp ≤ (concreteStage 0 n).Pp :=  -- 3+5 ≤ 3 only
   ⟨(stage_monotone (by omega)).2,
    (stage_monotone (by omega)).2,
    (stage_monotone (by omega)).2⟩
 
-/-! ### 3. 最終段階 k = n と MathDB の GoldbachConjecture を結ぶ最終主定理 -/
+/-! ### 3. Final theorem connecting terminal stage k = n to MathDB's GoldbachConjecture -/
 
 theorem hasDivisorUpTo_iff : ∀ (p lim : Nat),
     hasDivisorUpTo p lim = true ↔ ∃ d : Nat, 2 ≤ d ∧ d ≤ lim ∧ d ∣ p
@@ -352,8 +352,61 @@ theorem pos_Pp_iff_goldbach_at (n : Nat) (hn : 2 < n) :
     exact ⟨(sievePred_n_iff_isPrime n p (by omega)).mpr hp,
            (sievePred_n_iff_isPrime n q (by omega)).mpr hq⟩
 
-/-- 最終主定理：MathDB の強ゴールドバッハ予想（GoldbachConjecture）は、
-    すべての偶数 n > 2 における最終段階 k = n の包絡成立と完全に同値である -/
+/-! ### 4. Ratio indicators (C₃/Cc and 2Cc/(a+b)) using integer cross-multiplication -/
+
+/-- Extended count of Side-B integers divisible by 3 (b3). -/
+def countB3 (k n : Nat) : Nat :=
+  let P := sievePred k
+  count1 (n - 1) (fun x => !(P x) && (x % 3 == 0))
+
+/-- Ratio represented as a numerator/denominator pair to avoid rationals. -/
+structure Ratio where
+  num : Nat
+  den : Nat
+  deriving DecidableEq, Repr
+
+/-- Local C₃/Cc ratio: share of multiples of 3 (b3) among Side-B odd integers b for each 2n. -/
+def c3OverCcRatio (k n : Nat) : Ratio :=
+  let P := sievePred k
+  { num := countB3 k n
+    den := count1 (n - 1) (fun x => !(P x)) }
+
+/-- Local 2Cc/(a+b) ratio: ordered-pair form Cc / (a + b) (= 2 * Cc_unord / (a + b)). -/
+def twoCcOverTpRatio (k n : Nat) : Ratio :=
+  let P := sievePred k
+  let m := n - 1
+  { num := count1 m (fun x => !(P x) && !(P (n - x)))
+    den := count1 m P + count1 m (fun x => !(P x)) }
+
+/-- Integer-form predicate expressing that a ratio is at most 1 (100%). -/
+def Ratio.leOne (r : Ratio) : Prop := r.num ≤ r.den
+
+/-- 2Cc/(a+b) ≤ 1 always holds (Cc ≤ b ≤ a + b). -/
+theorem twoCcOverTpRatio_le_one (k n : Nat) :
+    (twoCcOverTpRatio k n).leOne := by
+  unfold twoCcOverTpRatio Ratio.leOne
+  dsimp only
+  have h1 : count1 (n - 1) (fun x => !(sievePred k x) && !(sievePred k (n - x))) ≤
+            count1 (n - 1) (fun x => !(sievePred k x)) :=
+    count1_mono (n - 1) _ _ (fun x hx => by
+      simp only [Bool.and_eq_true] at hx
+      exact hx.1)
+  exact Nat.le_trans h1 (Nat.le_add_left _ _)
+
+/-- C₃/Cc ≤ 1 always holds (b3 ≤ b). -/
+theorem c3OverCcRatio_le_one (k n : Nat) :
+    (c3OverCcRatio k n).leOne := by
+  unfold c3OverCcRatio countB3 Ratio.leOne
+  dsimp only
+  exact count1_mono (n - 1) _ _ (fun x hx => by
+    simp only [Bool.and_eq_true] at hx
+    exact hx.1)
+
+#print axioms twoCcOverTpRatio_le_one
+#print axioms c3OverCcRatio_le_one
+
+/-- Main theorem: MathDB's strong Goldbach conjecture (GoldbachConjecture) is
+    equivalent to envelope satisfaction at the final stage k = n for all even n > 2. -/
 theorem goldbach_iff_all_final_envelopes :
     GoldbachConjecture ↔
       (∀ n : Nat, 2 < n → (2 ∣ n) → Envelope (concreteStage n n)) := by
