@@ -238,6 +238,15 @@
           <option value="2n">2n (even integer)</option>
         </select>
       </div>
+      <div class="ctrl-group">
+        <label for="abMode">a/b split:</label>
+        <select id="abMode" onchange="onAbModeChange()">
+          <option value="all" selected>All (Prime / Composite)</option>
+          <option value="3">3だけ (C₃)</option>
+          <option value="3_5">3＋5 (C₃＋C₅)</option>
+          <option value="3_5_7">3＋5＋7 (C₃＋C₅＋C₇)</option>
+        </select>
+      </div>
     </div>
     <div class="btn-row">
       <button type="button" onclick="renderAll()">Run</button>
@@ -252,22 +261,22 @@
       <span class="legend-item" data-key="a" onclick="toggleKey('a')">
         <input type="checkbox" id="chk_a" checked onclick="event.stopPropagation(); toggleKey('a');">
         <span class="line-sample" style="border-top: 2px solid #000000;"></span>
-        <span>a (Odd primes)</span>
+        <span>a (Side A)</span>
       </span>
       <span class="legend-item" data-key="b" onclick="toggleKey('b')">
         <input type="checkbox" id="chk_b" checked onclick="event.stopPropagation(); toggleKey('b');">
         <span class="line-sample" style="border-top: 2px solid #6b7280;"></span>
-        <span>b (Odd composites)</span>
+        <span>b (Side B)</span>
       </span>
       <span class="legend-item" data-key="Pp" onclick="toggleKey('Pp')">
         <input type="checkbox" id="chk_Pp" checked onclick="event.stopPropagation(); toggleKey('Pp');">
         <span class="line-sample" style="border-top: 2px solid #dc2626;"></span>
-        <span>Pp (Prime pairs)</span>
+        <span>Pp (A-A pairs)</span>
       </span>
       <span class="legend-item" data-key="Cc" onclick="toggleKey('Cc')">
         <input type="checkbox" id="chk_Cc" checked onclick="event.stopPropagation(); toggleKey('Cc');">
         <span class="line-sample" style="border-top: 2px solid #2563eb;"></span>
-        <span>Cc (Composite pairs)</span>
+        <span>Cc (B-B pairs)</span>
       </span>
       <span class="legend-item off" data-key="Mp" onclick="toggleKey('Mp')">
         <input type="checkbox" id="chk_Mp" onclick="event.stopPropagation(); toggleKey('Mp');">
@@ -282,7 +291,12 @@
       <span class="legend-item off" data-key="Cx" onclick="toggleKey('Cx')">
         <input type="checkbox" id="chk_Cx" onclick="event.stopPropagation(); toggleKey('Cx');">
         <span class="line-sample" style="border-top: 2px solid #16a34a;"></span>
-        <span>Cx (Other composites)</span>
+        <span>Cx (Other B-B pairs)</span>
+      </span>
+      <span class="legend-item off" data-key="Cc_min" onclick="toggleKey('Cc_min')">
+        <input type="checkbox" id="chk_Cc_min" onclick="event.stopPropagation(); toggleKey('Cc_min');">
+        <span class="line-sample" style="border-top: 2px solid #0284c7;"></span>
+        <span>Cc_min ((b - a)/2)</span>
       </span>
     </div>
 
@@ -293,17 +307,17 @@
       <span class="legend-item" data-key="Pp_avg" onclick="toggleKey('Pp_avg')">
         <input type="checkbox" id="chk_Pp_avg" checked onclick="event.stopPropagation(); toggleKey('Pp_avg');">
         <span class="line-sample" style="border-top: 2px dashed #ec4899;"></span>
-        <span>Pp_avg (Prime pair avg)</span>
+        <span>Pp_avg (A-A avg)</span>
       </span>
       <span class="legend-item" data-key="Cc_avg" onclick="toggleKey('Cc_avg')">
         <input type="checkbox" id="chk_Cc_avg" checked onclick="event.stopPropagation(); toggleKey('Cc_avg');">
         <span class="line-sample" style="border-top: 2px dashed #06b6d4;"></span>
-        <span>Cc_avg (Composite pair avg)</span>
+        <span>Cc_avg (B-B avg)</span>
       </span>
       <span class="legend-item off" data-key="Mm_avg" onclick="toggleKey('Mm_avg')">
         <input type="checkbox" id="chk_Mm_avg" onclick="event.stopPropagation(); toggleKey('Mm_avg');">
         <span class="line-sample" style="border-top: 2px dashed #a78bfa;"></span>
-        <span>Mm_avg (Mixed pair avg)</span>
+        <span>Mm_avg (Mixed avg)</span>
       </span>
       <span class="legend-item off" data-key="minus_dPp" onclick="toggleKey('minus_dPp')">
         <input type="checkbox" id="chk_minus_dPp" onclick="event.stopPropagation(); toggleKey('minus_dPp');">
@@ -337,9 +351,16 @@
 
 <script>
 const SERIES_KEYS = [
-  'a', 'b', 'Pp', 'Cc', 'Mp', 'C3', 'Cx',
+  'a', 'b', 'Pp', 'Cc', 'Mp', 'C3', 'Cx', 'Cc_min',
   'Pp_avg', 'Cc_avg', 'Mm_avg', 'minus_dPp', 'minus_dCc'
 ];
+
+const AB_MODE_LABELS = {
+  all: 'All',
+  '3': '3だけ',
+  '3_5': '3＋5',
+  '3_5_7': '3＋5＋7'
+};
 
 const seriesState = {
   a: true,
@@ -349,6 +370,7 @@ const seriesState = {
   Mp: false,
   C3: false,
   Cx: false,
+  Cc_min: false,
   Pp_avg: true,
   Cc_avg: true,
   Mm_avg: false,
@@ -357,6 +379,22 @@ const seriesState = {
 };
 
 let lastValueYMax = 100;
+
+function getAbMode() {
+  const el = document.getElementById('abMode');
+  return el ? el.value : 'all';
+}
+
+function isInSideB(k, isPrime, abMode) {
+  if (abMode === '3') return k % 3 === 0;
+  if (abMode === '3_5') return k % 3 === 0 || k % 5 === 0;
+  if (abMode === '3_5_7') return k % 3 === 0 || k % 5 === 0 || k % 7 === 0;
+  return isPrime[k] !== 1;
+}
+
+function onAbModeChange() {
+  renderAll();
+}
 
 function onYAxisModeChange() {
   const mode = document.getElementById('yAxisMode').value;
@@ -414,7 +452,7 @@ function buildPrimes(limit) {
   return isPrime;
 }
 
-function computeMetrics(maxN) {
+function computeMetrics(maxN, abMode) {
   const safeMaxN = Math.max(4, maxN);
   const limit = 2 * safeMaxN + 16;
   const isPrime = buildPrimes(limit);
@@ -428,6 +466,7 @@ function computeMetrics(maxN) {
     Mp: [],
     C3: [],
     Cx: [],
+    Cc_min: [],
     Pp_avg: [],
     Cc_avg: [],
     Mm_avg: [],
@@ -446,17 +485,17 @@ function computeMetrics(maxN) {
     let ccxOrd = 0;
 
     for (let k = 3; k <= twoN - 3; k += 2) {
-      const kPrime = isPrime[k] === 1;
       const m = twoN - k;
-      const mPrime = isPrime[m] === 1;
+      const kSideB = isInSideB(k, isPrime, abMode);
+      const mSideB = isInSideB(m, isPrime, abMode);
 
-      if (kPrime) {
+      if (!kSideB) {
         a++;
-        if (mPrime) ppOrd++;
+        if (!mSideB) ppOrd++;
         else pcOrd++;
       } else {
         b++;
-        if (!mPrime) {
+        if (mSideB) {
           ccOrd++;
           if (k % 3 === 0 && m % 3 === 0) cc3Ord++;
           else ccxOrd++;
@@ -474,6 +513,7 @@ function computeMetrics(maxN) {
     const ppAvg = ab > 0 ? (a * a) / (2 * ab) : 0;
     const ccAvg = ab > 0 ? (b * b) / (2 * ab) : 0;
     const mmAvg = ab > 0 ? (a * b) / ab : 0;
+    const ccMin = (b - a) / 2;
 
     const minusDPp = ppAvg - pp;
     const minusDCc = ccAvg - cc;
@@ -486,6 +526,7 @@ function computeMetrics(maxN) {
     data.Mp.push(mp);
     data.C3.push(c3);
     data.Cx.push(cx);
+    data.Cc_min.push(ccMin);
     data.Pp_avg.push(ppAvg);
     data.Cc_avg.push(ccAvg);
     data.Mm_avg.push(mmAvg);
@@ -503,10 +544,11 @@ function updateReadout() {
   const idx = cachedResult.xs.length - 1;
   const nVal = cachedResult.xs[idx];
   const d = cachedResult.data;
+  const abMode = getAbMode();
 
   const fmt = (v) => v.toFixed(2);
   document.getElementById('readoutBar').innerHTML = `
-    <span class="readout-item"><strong>n=${nVal} (2n=${2 * nVal})</strong></span>
+    <span class="readout-item"><strong>n=${nVal} (2n=${2 * nVal}) [${AB_MODE_LABELS[abMode]}]</strong></span>
     <span class="readout-item">a: <strong>${d.a[idx]}</strong></span>
     <span class="readout-item">b: <strong>${d.b[idx]}</strong></span>
     <span class="readout-item">Pp: <strong>${fmt(d.Pp[idx])}</strong></span>
@@ -514,6 +556,7 @@ function updateReadout() {
     <span class="readout-item">Mp: <strong>${fmt(d.Mp[idx])}</strong></span>
     <span class="readout-item">C₃: <strong>${fmt(d.C3[idx])}</strong></span>
     <span class="readout-item">Cx: <strong>${fmt(d.Cx[idx])}</strong></span>
+    <span class="readout-item">Cc_min: <strong>${fmt(d.Cc_min[idx])}</strong></span>
     <span class="readout-item" style="color:#64748b;">|</span>
     <span class="readout-item">Pp_avg: <strong>${fmt(d.Pp_avg[idx])}</strong></span>
     <span class="readout-item">Cc_avg: <strong>${fmt(d.Cc_avg[idx])}</strong></span>
@@ -528,13 +571,14 @@ function renderAll() {
   const maxN = isNaN(maxNInput) ? 400 : Math.max(4, Math.min(10000, maxNInput));
   document.getElementById('maxN').value = maxN;
 
-  cachedResult = computeMetrics(maxN);
+  const abMode = getAbMode();
+  cachedResult = computeMetrics(maxN, abMode);
 
   const axisMode = document.getElementById('xAxisMode').value;
   document.getElementById('statusInfo').textContent =
-    axisMode === '2n'
+    (axisMode === '2n'
       ? `n = 4..${maxN} (2n = 8..${2 * maxN})`
-      : `n = 4..${maxN}`;
+      : `n = 4..${maxN}`) + ` | a/b: ${AB_MODE_LABELS[abMode]}`;
 
   updateReadout();
   drawChart();
@@ -569,7 +613,7 @@ function drawChart() {
 
   const yScaleInput = parseFloat(document.getElementById('yScaleMax').value);
   const yMax = (!isNaN(yScaleInput) && yScaleInput > 0) ? yScaleInput : (isRatio ? 2.0 : 100);
-  const yMin = 0;
+  const yMin = -yMax / 10;
 
   const pad = { top: 14, right: 18, bottom: 28, left: 48 };
   const plotW = Math.max(40, cssW - pad.left - pad.right);
@@ -585,17 +629,24 @@ function drawChart() {
   ctx.font = '11px sans-serif';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  for (let y = yMin; y <= yMax + 1e-9; y += yStep) {
+  const tickValues = [];
+  tickValues.push(yMin);
+  for (let y = 0; y <= yMax + 1e-9; y += yStep) {
+    if (Math.abs(y - yMin) > 1e-9) tickValues.push(y);
+  }
+  for (const y of tickValues) {
     const py = toY(y);
+    const isZero = Math.abs(y) < 1e-9;
     ctx.beginPath();
-    ctx.strokeStyle = (Math.abs(y) < 1e-9) ? '#64748b' : '#e2e8f0';
-    ctx.lineWidth = (Math.abs(y) < 1e-9) ? 1.2 : 0.8;
+    ctx.strokeStyle = isZero ? '#64748b' : '#e2e8f0';
+    ctx.lineWidth = isZero ? 1.2 : 0.8;
     ctx.moveTo(pad.left, py);
     ctx.lineTo(pad.left + plotW, py);
     ctx.stroke();
 
     ctx.fillStyle = '#475569';
-    ctx.fillText(String(Math.round(y * 100) / 100), pad.left - 6, py);
+    const labelVal = isZero ? 0 : Math.round(y * 100) / 100;
+    ctx.fillText(String(labelVal), pad.left - 6, py);
   }
 
   if (isRatio && 1.0 <= yMax) {
@@ -640,6 +691,7 @@ function drawChart() {
     Mp:        { color: '#7c3aed', dash: [],     width: 1.7 },
     C3:        { color: '#f97316', dash: [],     width: 1.7 },
     Cx:        { color: '#16a34a', dash: [],     width: 1.7 },
+    Cc_min:    { color: '#0284c7', dash: [],     width: 1.8 },
     Pp_avg:    { color: '#ec4899', dash: [5, 3], width: 1.8 },
     Cc_avg:    { color: '#06b6d4', dash: [5, 3], width: 1.8 },
     Mm_avg:    { color: '#a78bfa', dash: [5, 3], width: 1.7 },
@@ -659,9 +711,10 @@ function drawChart() {
     ctx.setLineDash(st.dash);
 
     for (let i = 0; i < arr.length; i++) {
+      const rawVal = arr[i];
       const val = isRatio
-        ? (ppAvgArr[i] > 0 ? arr[i] / ppAvgArr[i] : 0)
-        : arr[i];
+        ? (ppAvgArr[i] > 0 ? rawVal / ppAvgArr[i] : 0)
+        : rawVal;
       const px = toX(xVals[i]);
       const py = toY(val);
       if (i === 0) ctx.moveTo(px, py);
