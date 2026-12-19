@@ -40,4 +40,8 @@ jobs:
           cp lean-toolchain /tmp/audit_proj/
           cp JSP-000008.lean /tmp/audit_proj/JSP000008.lean
           printf 'name = "audit_proj"\ndefaultTargets = ["JSP000008"]\n[[lean_lib]]\nname = "JSP000008"\n' > /tmp/audit_proj/lakefile.toml
-          (cd /tmp/audit_proj && lake build && /tmp/lean4checker/.lake/build/bin/lean4checker --fresh JSP000008)
+          (
+            cd /tmp/audit_proj
+            lake build
+            LEAN_PATH="$(pwd)/.lake/build/lib/lean" lake env /tmp/lean4checker/.lake/build/bin/lean4checker --fresh JSP000008
+          )
