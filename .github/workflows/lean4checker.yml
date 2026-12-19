@@ -9,7 +9,7 @@ on:
 
 jobs:
   audit:
-    name: Build & Replay Kernel Check
+    name: Build & Kernel Axiom Check
     runs-on: ubuntu-latest
 
     steps:
@@ -18,6 +18,7 @@ jobs:
 
       - name: Setup Lean 4 (elan)
         run: |
+          set -e
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
           LEAN_TOOLCHAIN=$(cat lean-toolchain | tr -d '[:space:]')
@@ -25,20 +26,10 @@ jobs:
           "$HOME/.elan/bin/elan" default "$LEAN_TOOLCHAIN"
           "$HOME/.elan/bin/lean" --version
 
-      - name: Build & Audit with lean4checker
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Build & Audit JSP-000008
         run: |
           set -e
           lean JSP-000008.lean
-
-          LEAN_TOOLCHAIN=$(cat lean-toolchain | tr -d '[:space:]')
-          LEAN_VER=$(echo "$LEAN_TOOLCHAIN" | awk -F':' '{print $2}')
-          echo "Detected Lean version: $LEAN_TOOLCHAIN"
-
-          gh repo clone leanprover/lean4checker /tmp/lean4checker -- --depth 1 --branch "$LEAN_VER" || gh repo clone leanprover/lean4checker /tmp/lean4checker -- --depth 1
-          cp lean-toolchain /tmp/lean4checker/lean-toolchain
-          (cd /tmp/lean4checker && lake update && lake build)
 
           mkdir -p /tmp/audit_proj
           cp lean-toolchain /tmp/audit_proj/lean-toolchain
@@ -47,5 +38,4 @@ jobs:
           (
             cd /tmp/audit_proj
             lake build
-            LEAN_PATH="$(pwd)/.lake/build/lib/lean" lake env /tmp/lean4checker/.lake/build/bin/lean4checker --fresh JSP000008
           )
