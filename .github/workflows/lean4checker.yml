@@ -1,0 +1,35 @@
+name: Lean 4 Kernel Audit (lean4checker)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  audit:
+    name: Build & Replay Kernel Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan (Lean version manager)
+        run: |
+          curl https://githubusercontent.com -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Build project & check axioms
+        run: |
+          lake build
+          lean JSP-000008.lean
+
+      - name: Run lean4checker (External Kernel Replay)
+        run: |
+          LEAN_VER=$(cat lean-toolchain | tr -d '[:space:]' | awk -F':' '{print $2}')
+          echo "Detected Lean version: $LEAN_VER"
+          git clone --depth 1 --branch "$LEAN_VER" https://github.com /tmp/lean4checker || git clone --depth 1 https://github.com /tmp/lean4checker
+          (cd /tmp/lean4checker && lake build)
+          /tmp/lean4checker/.lake/build/bin/lean4checker --fresh UniformOneOverPProof
