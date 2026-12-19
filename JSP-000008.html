@@ -63,6 +63,10 @@
     color: #0f172a;
     background: #f8fafc;
   }
+  input[type="number"]:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
   input[type="checkbox"] {
     margin: 0;
     cursor: pointer;
@@ -83,11 +87,15 @@
     background: #2563eb;
     white-space: nowrap;
   }
-  button:hover { background: #1d4ed8; }
+  button:hover:not(:disabled) { background: #1d4ed8; }
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
   button.secondary { background: #475569; }
-  button.secondary:hover { background: #334155; }
+  button.secondary:hover:not(:disabled) { background: #334155; }
   button.muted { background: #64748b; }
-  button.muted:hover { background: #475569; }
+  button.muted:hover:not(:disabled) { background: #475569; }
 
   .legend-bar {
     display: flex;
@@ -239,13 +247,16 @@
         </select>
       </div>
       <div class="ctrl-group">
-        <label for="abMode">a/b split:</label>
-        <select id="abMode" onchange="onAbModeChange()">
-          <option value="all" selected>All (Prime / Composite)</option>
-          <option value="3">3だけ (C₃)</option>
-          <option value="3_5">3＋5 (C₃＋C₅)</option>
-          <option value="3_5_7">3＋5＋7 (C₃＋C₅＋C₇)</option>
-        </select>
+        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+          <input type="checkbox" id="abAll" checked onchange="onAbControlChange()">
+          All (Prime / Composite)
+        </label>
+      </div>
+      <div class="ctrl-group">
+        <label for="abPrimeLimit">Max sieve p:</label>
+        <button type="button" class="secondary" id="abPrevBtn" onclick="stepSievePrime(-1)" style="padding:2px 7px;" disabled>▼</button>
+        <input type="number" id="abPrimeLimit" value="3" min="3" step="2" readonly disabled style="width:52px;text-align:center;">
+        <button type="button" class="secondary" id="abNextBtn" onclick="stepSievePrime(1)" style="padding:2px 7px;" disabled>▲</button>
       </div>
     </div>
     <div class="btn-row">
@@ -355,13 +366,6 @@ const SERIES_KEYS = [
   'Pp_avg', 'Cc_avg', 'Mm_avg', 'minus_dPp', 'minus_dCc'
 ];
 
-const AB_MODE_LABELS = {
-  all: 'All',
-  '3': '3だけ',
-  '3_5': '3＋5',
-  '3_5_7': '3＋5＋7'
-};
-
 const seriesState = {
   a: true,
   b: true,
@@ -379,21 +383,68 @@ const seriesState = {
 };
 
 let lastValueYMax = 100;
+let oddPrimes = [3];
 
-function getAbMode() {
-  const el = document.getElementById('abMode');
-  return el ? el.value : 'all';
+function buildPrimes(limit) {
+  const isPrime = new Uint8Array(limit + 1);
+  isPrime.fill(1);
+  if (limit >= 0) isPrime[0] = 0;
+  if (limit >= 1) isPrime[1] = 0;
+  for (let p = 2; p * p <= limit; p++) {
+    if (isPrime[p]) {
+      for (let m = p * p; m <= limit; m += p) {
+        isPrime[m] = 0;
+      }
+    }
+  }
+  return isPrime;
 }
 
-function isInSideB(k, isPrime, abMode) {
-  if (abMode === '3') return k % 3 === 0;
-  if (abMode === '3_5') return k % 3 === 0 || k % 5 === 0;
-  if (abMode === '3_5_7') return k % 3 === 0 || k % 5 === 0 || k % 7 === 0;
-  return isPrime[k] !== 1;
+function buildOddPrimes(limit) {
+  const isP = buildPrimes(limit);
+  const list = [];
+  for (let p = 3; p <= limit; p += 2) {
+    if (isP[p]) list.push(p);
+  }
+  return list.length ? list : [3];
 }
 
-function onAbModeChange() {
+function getAbSettings() {
+  const useAll = document.getElementById('abAll').checked;
+  const pMax = parseInt(document.getElementById('abPrimeLimit').value, 10) || 3;
+  return { useAll, pMax };
+}
+
+function getAbLabel(abSettings) {
+  return abSettings.useAll ? 'All' : `≤ ${abSettings.pMax}`;
+}
+
+function onAbControlChange() {
+  const { useAll } = getAbSettings();
+  document.getElementById('abPrevBtn').disabled = useAll;
+  document.getElementById('abNextBtn').disabled = useAll;
+  document.getElementById('abPrimeLimit').disabled = useAll;
   renderAll();
+}
+
+function stepSievePrime(dir) {
+  const input = document.getElementById('abPrimeLimit');
+  const cur = parseInt(input.value, 10) || 3;
+  let idx = oddPrimes.indexOf(cur);
+  if (idx === -1) idx = 0;
+  const nextIdx = Math.max(0, Math.min(oddPrimes.length - 1, idx + dir));
+  input.value = oddPrimes[nextIdx];
+  renderAll();
+}
+
+function isInSideB(k, isPrime, abSettings) {
+  if (abSettings.useAll) return isPrime[k] !== 1;
+  for (let i = 0; i < oddPrimes.length; i++) {
+    const p = oddPrimes[i];
+    if (p > abSettings.pMax) break;
+    if (k % p === 0) return true;
+  }
+  return false;
 }
 
 function onYAxisModeChange() {
@@ -437,22 +488,7 @@ function toggleAll(flag) {
   drawChart();
 }
 
-function buildPrimes(limit) {
-  const isPrime = new Uint8Array(limit + 1);
-  isPrime.fill(1);
-  if (limit >= 0) isPrime[0] = 0;
-  if (limit >= 1) isPrime[1] = 0;
-  for (let p = 2; p * p <= limit; p++) {
-    if (isPrime[p]) {
-      for (let m = p * p; m <= limit; m += p) {
-        isPrime[m] = 0;
-      }
-    }
-  }
-  return isPrime;
-}
-
-function computeMetrics(maxN, abMode) {
+function computeMetrics(maxN, abSettings) {
   const safeMaxN = Math.max(4, maxN);
   const limit = 2 * safeMaxN + 16;
   const isPrime = buildPrimes(limit);
@@ -486,8 +522,8 @@ function computeMetrics(maxN, abMode) {
 
     for (let k = 3; k <= twoN - 3; k += 2) {
       const m = twoN - k;
-      const kSideB = isInSideB(k, isPrime, abMode);
-      const mSideB = isInSideB(m, isPrime, abMode);
+      const kSideB = isInSideB(k, isPrime, abSettings);
+      const mSideB = isInSideB(m, isPrime, abSettings);
 
       if (!kSideB) {
         a++;
@@ -544,11 +580,11 @@ function updateReadout() {
   const idx = cachedResult.xs.length - 1;
   const nVal = cachedResult.xs[idx];
   const d = cachedResult.data;
-  const abMode = getAbMode();
+  const abLabel = getAbLabel(getAbSettings());
 
   const fmt = (v) => v.toFixed(2);
   document.getElementById('readoutBar').innerHTML = `
-    <span class="readout-item"><strong>n=${nVal} (2n=${2 * nVal}) [${AB_MODE_LABELS[abMode]}]</strong></span>
+    <span class="readout-item"><strong>n=${nVal} (2n=${2 * nVal}) [${abLabel}]</strong></span>
     <span class="readout-item">a: <strong>${d.a[idx]}</strong></span>
     <span class="readout-item">b: <strong>${d.b[idx]}</strong></span>
     <span class="readout-item">Pp: <strong>${fmt(d.Pp[idx])}</strong></span>
@@ -571,14 +607,15 @@ function renderAll() {
   const maxN = isNaN(maxNInput) ? 400 : Math.max(4, Math.min(10000, maxNInput));
   document.getElementById('maxN').value = maxN;
 
-  const abMode = getAbMode();
-  cachedResult = computeMetrics(maxN, abMode);
+  oddPrimes = buildOddPrimes(2 * maxN + 16);
+  const abSettings = getAbSettings();
+  cachedResult = computeMetrics(maxN, abSettings);
 
   const axisMode = document.getElementById('xAxisMode').value;
   document.getElementById('statusInfo').textContent =
     (axisMode === '2n'
       ? `n = 4..${maxN} (2n = 8..${2 * maxN})`
-      : `n = 4..${maxN}`) + ` | a/b: ${AB_MODE_LABELS[abMode]}`;
+      : `n = 4..${maxN}`) + ` | a/b: ${getAbLabel(abSettings)}`;
 
   updateReadout();
   drawChart();
