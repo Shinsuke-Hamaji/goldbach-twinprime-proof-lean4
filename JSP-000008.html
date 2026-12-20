@@ -345,6 +345,11 @@
         <span class="line-sample" style="border-top: 2px dashed #000000;"></span>
         <span>C₃/Cc</span>
       </span>
+      <span class="legend-item" data-key="Cc_Tp" onclick="toggleKey('Cc_Tp')">
+        <input type="checkbox" id="chk_Cc_Tp" checked onclick="event.stopPropagation(); toggleKey('Cc_Tp');">
+        <span class="line-sample" style="border-top: 2px dashed #6b7280;"></span>
+        <span>2Cc/(a+b)</span>
+      </span>
     </div>
   </div>
 
@@ -368,7 +373,7 @@
 <script>
 const SERIES_KEYS = [
   'a', 'b', 'Pp', 'Cc', 'Mp', 'C3', 'Cx', 'Cc_min',
-  'Pp_avg', 'Cc_avg', 'Mm_avg', 'minus_dPp', 'minus_dCc', 'C3_Cc'
+  'Pp_avg', 'Cc_avg', 'Mm_avg', 'minus_dPp', 'minus_dCc', 'C3_Cc', 'Cc_Tp'
 ];
 
 const seriesState = {
@@ -385,7 +390,8 @@ const seriesState = {
   Mm_avg: false,
   minus_dPp: false,
   minus_dCc: true,
-  C3_Cc: true
+  C3_Cc: true,
+  Cc_Tp: true
 };
 
 let lastValueYMax = 100;
@@ -514,7 +520,8 @@ function computeMetrics(maxN, abSettings) {
     Mm_avg: [],
     minus_dPp: [],
     minus_dCc: [],
-    C3_Cc: []
+    C3_Cc: [],
+    Cc_Tp: []
   };
 
   for (let n = 4; n <= safeMaxN; n++) {
@@ -564,6 +571,7 @@ function computeMetrics(maxN, abSettings) {
     const minusDCc = ccAvg - cc;
 
     const c3Cc = b > 0 ? b3 / b : 0;
+    const ccTp = ab > 0 ? (2 * cc) / ab : 0;
 
     xs.push(n);
     data.a.push(a);
@@ -580,6 +588,7 @@ function computeMetrics(maxN, abSettings) {
     data.minus_dPp.push(minusDPp);
     data.minus_dCc.push(minusDCc);
     data.C3_Cc.push(c3Cc);
+    data.Cc_Tp.push(ccTp);
   }
 
   return { xs, data };
@@ -612,6 +621,7 @@ function updateReadout() {
     <span class="readout-item">-ΔPp: <strong>${fmt(d.minus_dPp[idx])}</strong></span>
     <span class="readout-item">-ΔCc: <strong>${fmt(d.minus_dCc[idx])}</strong></span>
     <span class="readout-item">C₃/Cc: <strong>${fmt(d.C3_Cc[idx])}</strong></span>
+    <span class="readout-item">2Cc/(a+b): <strong>${fmt(d.Cc_Tp[idx])}</strong></span>
   `;
 }
 
@@ -747,7 +757,8 @@ function drawChart() {
     Mm_avg:    { color: '#a78bfa', dash: [5, 3], width: 1.7 },
     minus_dPp: { color: '#f97316', dash: [5, 3], width: 1.8 },
     minus_dCc: { color: '#16a34a', dash: [5, 3], width: 1.8 },
-    C3_Cc:     { color: '#000000', dash: [5, 3], width: 1.8 }
+    C3_Cc:     { color: '#000000', dash: [5, 3], width: 1.8 },
+    Cc_Tp:     { color: '#6b7280', dash: [5, 3], width: 1.8 }
   };
 
   for (const key of SERIES_KEYS) {
@@ -766,7 +777,7 @@ function drawChart() {
       const rawVal = arr[i];
       let val = rawVal;
       if (isRatio) {
-        if (key === 'C3_Cc') {
+        if (key === 'C3_Cc' || key === 'Cc_Tp') {
           val = rawVal;
         } else if (ppAvgArr[i] > 0.25) {
           val = rawVal / ppAvgArr[i];
