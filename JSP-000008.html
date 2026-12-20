@@ -289,10 +289,10 @@
         <span class="line-sample" style="border-top: 2px solid #2563eb;"></span>
         <span>Cc (B-B pairs)</span>
       </span>
-      <span class="legend-item off" data-key="Mp" onclick="toggleKey('Mp')">
-        <input type="checkbox" id="chk_Mp" onclick="event.stopPropagation(); toggleKey('Mp');">
+      <span class="legend-item off" data-key="Mm" onclick="toggleKey('Mm')">
+        <input type="checkbox" id="chk_Mm" onclick="event.stopPropagation(); toggleKey('Mm');">
         <span class="line-sample" style="border-top: 2px solid #7c3aed;"></span>
-        <span>Mp (Mixed pairs)</span>
+        <span>Mm (Mixed pairs)</span>
       </span>
       <span class="legend-item off" data-key="C3" onclick="toggleKey('C3')">
         <input type="checkbox" id="chk_C3" onclick="event.stopPropagation(); toggleKey('C3');">
@@ -372,7 +372,7 @@
 
 <script>
 const SERIES_KEYS = [
-  'a', 'b', 'Pp', 'Cc', 'Mp', 'C3', 'Cx', 'Cc_min',
+  'a', 'b', 'Pp', 'Cc', 'Mm', 'C3', 'Cx', 'Cc_min',
   'Pp_avg', 'Cc_avg', 'Mm_avg', 'minus_dPp', 'minus_dCc', 'C3_Cc', 'Cc_Tp'
 ];
 
@@ -381,7 +381,7 @@ const seriesState = {
   b: true,
   Pp: true,
   Cc: true,
-  Mp: false,
+  Mm: false,
   C3: false,
   Cx: false,
   Cc_min: true,
@@ -511,7 +511,7 @@ function computeMetrics(maxN, abSettings) {
     b: [],
     Pp: [],
     Cc: [],
-    Mp: [],
+    Mm: [],
     C3: [],
     Cx: [],
     Cc_min: [],
@@ -557,7 +557,7 @@ function computeMetrics(maxN, abSettings) {
 
     const pp = ppOrd / 2;
     const cc = ccOrd / 2;
-    const mp = pcOrd;
+    const mm = pcOrd;
     const c3 = cc3Ord / 2;
     const cx = ccxOrd / 2;
 
@@ -578,7 +578,7 @@ function computeMetrics(maxN, abSettings) {
     data.b.push(b);
     data.Pp.push(pp);
     data.Cc.push(cc);
-    data.Mp.push(mp);
+    data.Mm.push(mm);
     data.C3.push(c3);
     data.Cx.push(cx);
     data.Cc_min.push(ccMin);
@@ -610,7 +610,7 @@ function updateReadout() {
     <span class="readout-item">b: <strong>${d.b[idx]}</strong></span>
     <span class="readout-item">Pp: <strong>${fmt(d.Pp[idx])}</strong></span>
     <span class="readout-item">Cc: <strong>${fmt(d.Cc[idx])}</strong></span>
-    <span class="readout-item">Mp: <strong>${fmt(d.Mp[idx])}</strong></span>
+    <span class="readout-item">Mm: <strong>${fmt(d.Mm[idx])}</strong></span>
     <span class="readout-item">C₃: <strong>${fmt(d.C3[idx])}</strong></span>
     <span class="readout-item">Cx: <strong>${fmt(d.Cx[idx])}</strong></span>
     <span class="readout-item">Cc_min: <strong>${fmt(d.Cc_min[idx])}</strong></span>
@@ -748,7 +748,7 @@ function drawChart() {
     b:         { color: '#6b7280', dash: [],     width: 1.7 },
     Pp:        { color: '#dc2626', dash: [],     width: 1.8 },
     Cc:        { color: '#2563eb', dash: [],     width: 1.8 },
-    Mp:        { color: '#7c3aed', dash: [],     width: 1.7 },
+    Mm:        { color: '#7c3aed', dash: [],     width: 1.7 },
     C3:        { color: '#f97316', dash: [],     width: 1.7 },
     Cx:        { color: '#16a34a', dash: [],     width: 1.7 },
     Cc_min:    { color: '#0284c7', dash: [],     width: 1.8 },
@@ -820,4 +820,3 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
-```[cite: 3]
